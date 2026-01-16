@@ -29,7 +29,7 @@ cd 你的仓库名
 ### 3. 配置环境变量
 
 ```bash
-cp .env.example . env
+cp .env.example .env
 ```
 
 编辑 `.env` 文件：
@@ -117,5 +117,6 @@ docker-compose logs -f
 ## 📄 License
 
 [MIT License](LICENSE)
+
 
 基于 MIT 许可证开源，原项目版权归 [Rik Vermeulen](https://github.com/rikvermeulen) 所有。
