@@ -1,0 +1,14 @@
+version: "3.8"
+
+services:
+  co-op-gitlab:
+    image: co-op-gitlab-main:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: co-op-gitlab
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
