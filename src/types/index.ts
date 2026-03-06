@@ -76,6 +76,50 @@ export interface File {
   path: string;
 }
 
+export type GitlabPushEvent = {
+  object_kind: string;
+  event_name: string;
+  before: string;
+  after: string;
+  ref: string;
+  checkout_sha: string;
+  user_id: number;
+  user_name: string;
+  project_id: number;
+  project: {
+    id: number;
+    name: string;
+    web_url: string;
+    default_branch: string;
+  };
+  commits: {
+    id: string;
+    message: string;
+    title: string;
+    timestamp: string;
+    url: string;
+    author: {
+      name: string;
+      email: string;
+    };
+    added: string[];
+    modified: string[];
+    removed: string[];
+  }[];
+  total_commits_count: number;
+};
+
+/**
+ * Generic comment function type used by processChange
+ * to support both MR inline comments and commit comments.
+ */
+export type CommentFn = (
+  oldPath: string,
+  newPath: string,
+  body: string,
+  line: number,
+) => Promise<void>;
+
 export interface DependencyManifest {
   dependencies?: Record<string, unknown>;
   devDependencies?: Record<string, unknown>;

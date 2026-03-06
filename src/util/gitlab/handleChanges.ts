@@ -4,7 +4,7 @@ import type { GitLabChanges } from '@/types/index';
 
 import { GitLab } from '@/services/index';
 import { identifyFramework } from '@/util/base/identifyFramework';
-import { processChange } from '@/util/gitlab/processChange';
+import { processMergeRequestChange } from '@/util/gitlab/processChange';
 
 async function handleChanges(
   projectId: number,
@@ -42,7 +42,7 @@ async function handleChanges(
     
     for (const change of changes) {
       try {
-        const result = await processChange(change, mergeRequestId, projectId, framework, diffRefs);
+        const result = await processMergeRequestChange(change, mergeRequestId, projectId, framework, diffRefs);
         feedbackAdded = feedbackAdded || result;
       } catch (error) {
         errors. push(error as Error);

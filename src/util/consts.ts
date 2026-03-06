@@ -1,6 +1,7 @@
 // Constants
 export const MERGE_REQUEST_HOOK = 'Merge Request Hook';
 export const SYSTEM_HOOK = 'System Hook';
+export const PUSH_HOOK = 'Push Hook';
 
 export const IN_PROGRESS_LABEL = 'bot::review::in-progress';
 export const SUCCESS_LABEL = 'bot::review::success';

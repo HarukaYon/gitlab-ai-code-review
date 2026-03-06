@@ -1,4 +1,5 @@
 import chalk from 'chalk';
+import { config } from '@/server/Config';
 
 enum LogLevel {
   ERROR = 0,
@@ -6,9 +7,21 @@ enum LogLevel {
   INFO = 2,
   SUCCESS = 3,
   STATUS = 4,
+  DEBUG = 5,
 }
 
-const LOG_LEVEL: LogLevel = LogLevel.STATUS;
+function resolveLogLevel(): LogLevel {
+  const level = (config.LOG_LEVEL || 'info').toLowerCase();
+  switch (level) {
+    case 'error': return LogLevel.ERROR;
+    case 'warn': return LogLevel.WARN;
+    case 'info': return LogLevel.INFO;
+    case 'debug': return LogLevel.DEBUG;
+    default: return LogLevel.STATUS;
+  }
+}
+
+const LOG_LEVEL: LogLevel = resolveLogLevel();
 
 export const Logger = {
   timestamp: () => {
@@ -47,6 +60,12 @@ export const Logger = {
   status: (...args: unknown[]) => {
     if (Logger.shouldLog(LogLevel.STATUS)) {
       console.log(chalk.blue(`[${Logger.timestamp()}] [STATUS]`), args.join(' '));
+    }
+  },
+
+  debug: (...args: unknown[]) => {
+    if (Logger.shouldLog(LogLevel.DEBUG)) {
+      console.log(chalk.gray(`[${Logger.timestamp()}] [DEBUG]`), args.join(' '));
     }
   },
 };

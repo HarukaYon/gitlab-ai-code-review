@@ -2,13 +2,14 @@ import { Request, Response } from 'express';
 import { Controller } from '@/server/Controllers';
 import { Logger } from '@/server/Logger';
 
-import { GitlabMergeEvent } from '@/types/index';
+import { GitlabMergeEvent, GitlabPushEvent } from '@/types/index';
 
 import { validateGitlabToken } from '@/middlewares/validateGitlabToken';
 import {
   IGNORED_BRANCHES,
   IGNORED_USERS,
   MERGE_REQUEST_HOOK,
+  PUSH_HOOK,
   REVIEW_REQUESTED_LABEL,
   SYSTEM_HOOK,
 } from '@/util/consts';
@@ -17,6 +18,7 @@ import {
   handleMergeRequestOpen,
   handleMergeRequestUpdated,
 } from '@/util/gitlab/handleMergeRequestStatus';
+import { handlePushEvent } from '@/util/gitlab/handlePushEvent';
 import glossary from '@/util/glossary';
 import { replacePlaceholdersInString } from '@/helpers/replacePlaceholdersInString';
 
@@ -26,17 +28,44 @@ const controller = new Controller('gitlabController');
 // Controller POST route
 controller.post('/', [validateGitlabToken], async (req: Request, res: Response) => {
   const event = req.header('X-Gitlab-Event');
-  const payload: GitlabMergeEvent = req.body;
+  const payload = req.body;
   try {
+    Logger.info(`[Controller] Received webhook: ${event}`);
     if (event === MERGE_REQUEST_HOOK || event === SYSTEM_HOOK) {
-      await handleMergeRequest(payload);
+      await handleMergeRequest(payload as GitlabMergeEvent);
       res.status(201).send('Merge request handled successfully');
+    } else if (event === PUSH_HOOK) {
+      await handlePush(payload as GitlabPushEvent);
+      res.status(201).send('Push event handled successfully');
+    } else {
+      Logger.info(`Ignoring unsupported event type: ${event}`);
+      res.status(200).send('Event type not supported');
     }
   } catch (error) {
     Logger.error(`Error in gitlabController.post: ${error}`);
     res.status(500).send('Internal Server Error - an error occurred on the server');
   }
 });
+
+// This function handles a GitLab Push event.
+async function handlePush(payload: GitlabPushEvent): Promise<void> {
+  const { user_id, user_name, ref, project } = payload;
+  const branch = ref.replace('refs/heads/', '');
+
+  // Validate push event
+  if (IGNORED_USERS.includes(user_id)) {
+    Logger.info(`[Push] Ignoring push from user ${user_name} (id: ${user_id})`);
+    return;
+  }
+
+  if (IGNORED_BRANCHES.includes(branch)) {
+    Logger.info(`[Push] Ignoring push to branch ${branch}`);
+    return;
+  }
+
+  Logger.status(`[Push] Processing push event from ${user_name} to ${project.name}:${branch}`);
+  await handlePushEvent(payload);
+}
 
 // This function handles a GitLab MergeRequest event.
 async function handleMergeRequest(payload: GitlabMergeEvent): Promise<void> {

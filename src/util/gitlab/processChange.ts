@@ -1,6 +1,6 @@
 import { Logger } from '@/server/Logger';
 
-import type { GitLabChanges } from '@/types/index';
+import type { GitLabChanges, CommentFn } from '@/types/index';
 
 import { identifyFile } from '@/util/base/identifyFile';
 import { CommentManager } from '@/util/gitlab/CommentManager';
@@ -8,15 +8,19 @@ import { getFeedback, ReviewResult } from '@/util/gpt/getFeedback';
 
 const MINIMUM_CHANGE_COUNT = 3;
 
+/**
+ * Process a single file change and post review comments.
+ * Supports both MR inline comments and commit comments via the commentFn parameter.
+ *
+ * @param change - The file change (diff) to review
+ * @param framework - The detected framework name
+ * @param commentFn - A function that posts a comment (MR or commit)
+ */
 async function processChange(
   change: GitLabChanges,
-  mergeRequestId: number,
-  projectId: number,
   framework: string,
-  diffRefs: { base_sha: string; head_sha: string; start_sha: string },
+  commentFn: CommentFn,
 ): Promise<boolean> {
-  const commentManager = new CommentManager();
-
   try {
     const hasValidChanges = await validChanges(change);
 
@@ -37,14 +41,11 @@ async function processChange(
       const severity = comment.severity.toUpperCase();
       const body = `[${severity}] ${comment.message}`;
       
-      await commentManager.createInlineComment(
-        projectId,
-        mergeRequestId,
+      await commentFn(
         change.old_path,
         change.new_path,
         body,
         comment.line,
-        diffRefs,
       );
       
       Logger.info(`Added inline comment at line ${comment.line}`);
@@ -55,6 +56,21 @@ async function processChange(
     Logger.error(`Error processing change ${change.new_path}: ${error}`);
     throw error;
   }
+}
+
+/**
+ * Legacy wrapper: process a change for a merge request (backward compatible).
+ */
+async function processMergeRequestChange(
+  change: GitLabChanges,
+  mergeRequestId: number,
+  projectId: number,
+  framework: string,
+  diffRefs: { base_sha: string; head_sha: string; start_sha: string },
+): Promise<boolean> {
+  const commentManager = new CommentManager();
+  const commentFn = commentManager.getMergeRequestCommentFn(projectId, mergeRequestId, diffRefs);
+  return processChange(change, framework, commentFn);
 }
 
 async function validChanges(change: GitLabChanges) {
@@ -93,4 +109,4 @@ function countChangesInDiff(diff: string) {
   return count;
 }
 
-export { processChange };
+export { processChange, processMergeRequestChange };
