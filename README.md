@@ -72,7 +72,7 @@ docker-compose logs -f
 在 GitLab 项目中添加 Webhook：
 - URL: `http://your-server:3000`
 - Secret Token: 与 `.env` 中的 `GITLAB_SECRET_TOKEN` 一致（自定义即可）
-- Trigger: `Merge request events`
+- Trigger: `Merge request events、Push Events`
 
 ## 📸 效果展示
 
@@ -120,3 +120,4 @@ docker-compose logs -f
 
 
 基于 MIT 许可证开源，原项目版权归 [Rik Vermeulen](https://github.com/rikvermeulen) 所有。
+
